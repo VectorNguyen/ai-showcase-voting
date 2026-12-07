@@ -2,8 +2,9 @@
 
 # AI Showcase Voting
 
-**Cổng bình chọn sản phẩm web & bảng xếp hạng thời gian thực dành cho Gala Trình Diễn Sản Phẩm — AI Thực Chiến**
+**Real-time web showcase voting portal & live awards leaderboard built for the AI Thực Chiến Product Showcase Gala**
 
+[![Live Demo](https://img.shields.io/badge/Try_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://ai-modern-voting.vercel.app)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
 [![Express](https://img.shields.io/badge/Express-Node_24-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://expressjs.com)
@@ -11,70 +12,70 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
-[**Giao diện sản phẩm**](#giao-diện-sản-phẩm) · [**Chống gian lận 4 lớp**](#hệ-thống-chống-gian-lận-4-lớp) · [**Kiến trúc**](#kiến-trúc-hệ-thống) · [**API Reference**](#api-reference) · [**Cài đặt & Deploy**](#khởi-chạy-cục-bộ--docker)
+[**Live Demo**](https://ai-modern-voting.vercel.app) · [**Screenshots**](#product-screenshots) · [**4-Layer Anti-Cheating**](#4-layer-anti-cheating-system) · [**Architecture**](#system-architecture) · [**API Reference**](#api-reference) · [**Setup & Deploy**](#local-development--docker)
 
 </div>
 
 ---
 
-## Tổng quan
+## Overview
 
-**AI Showcase Voting** là nền tảng bình chọn sản phẩm web thời gian thực được thiết kế theo phong cách **Dark Luxury Glassmorphism** (kết hợp **Framer Motion** & `canvas-confetti`). Hệ thống đọc danh sách nhóm và sinh viên ở chế độ **chỉ đọc (Read-Only)** từ Google Sheet CSV gốc của lớp, bảo vệ phiếu bầu bằng cơ chế chống gian lận 4 lớp ở cả Frontend & Backend, phát trực tiếp bảng xếp hạng qua **Server-Sent Events (SSE)** và cho phép quản trị viên xuất **báo cáo HTML độc lập (offline)**.
+**AI Showcase Voting** is a real-time web product awards voting platform crafted in a **Dark Luxury Glassmorphism** visual style (powered by **Framer Motion** and `canvas-confetti`). The system syncs team rosters and student lists in **read-only mode** from the official Google Sheet CSV, protects ballots with a 4-layer anti-cheating defense across Frontend and Backend, streams live rankings via **Server-Sent Events (SSE)**, and lets organizers export a **self-contained offline HTML final report**.
 
-### Tính năng nổi bật
+### Key Features
 
-- **Cổng bình chọn trực quan (`/`):** Xác thực danh tính cử tri theo cặp `Họ tên + MSSV`, tìm kiếm theo tên nhóm / đề tài / thành viên, truy cập trực tiếp link web demo của từng đội, xác nhận bỏ phiếu kèm biên lai mã hóa (`ATC-XXXXXXXX`) và hiệu ứng chúc mừng.
-- **Bảng xếp hạng Gala thời gian thực (`/leaderboard`):** Sân khấu **Top 3 Vinh Danh** (Quán quân, Á quân, Quý quân), danh sách toàn bộ đội thi cập nhật tức thì qua **SSE Stream**, kèm **Nhật ký bình chọn công khai** tự động che một phần MSSV (ví dụ `SE18****46`) để vừa minh bạch vừa bảo vệ danh tính cử tri.
-- **Trung tâm điều hành & giám sát (`/admin`):** Đăng nhập bảo mật bằng **Cookie `HttpOnly; SameSite=Lax`**, đóng/mở cổng bình chọn, bật/tắt chế độ ẩn kết quả tạo kịch tính trước giờ trao giải, đồng bộ lại Google Sheet mà vẫn bảo toàn ghi đè link demo, theo dõi thống kê & Audit Log mọi nỗ lực gian lận, và tải báo cáo tổng kết HTML độc lập.
-- **Hai chế độ triển khai linh hoạt:** Chạy Full-Stack (`FE/` Next.js + `BE/` Express & SQLite WAL trên Docker/Render) **hoặc** chạy **100% Standalone trên Vercel** (`FE/` Next.js tích hợp sẵn API route + `@vercel/blob`).
+- **Intuitive Voting Portal (`/`):** Verifies voter identity via `Full Name + Student ID`, supports instant search across team names, project titles, and members, links directly to each team's live demo, and issues a cryptographically formatted vote receipt (`ATC-XXXXXXXX`) with celebratory feedback.
+- **Live Gala Leaderboard (`/leaderboard`):** Features a **Top 3 Awards Podium** (Champion, 1st Runner-Up, 2nd Runner-Up), real-time rankings pushed over an **SSE Stream**, and a **Public Vote Transparency Feed** that masks Student IDs (e.g., `SE18****46`) to balance openness with voter privacy.
+- **Admin Control Center (`/admin`):** Protected by **`HttpOnly; SameSite=Lax` cookie sessions**; supports opening/closing polls, toggling blind-results mode to build suspense before awards announcements, re-syncing Google Sheets while preserving custom demo URL overrides, inspecting blocked cheating attempts in the Audit Log, and exporting a standalone offline HTML summary report.
+- **Two Flexible Deployment Modes:** Run Full-Stack (`FE/` Next.js + `BE/` Express & SQLite WAL on Docker/Render) **or** deploy **100% Standalone on Vercel** (`FE/` Next.js built-in API routes + `@vercel/blob`).
 
 ---
 
-## Giao diện sản phẩm
+## Product Screenshots
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <b>Cổng Bình Chọn &amp; Danh Sách Đội Thi (<code>/</code>)</b><br/>
-      <img src="e2e/screenshots/01-home-desktop-initial.png" alt="Trang chủ bình chọn sản phẩm web AI Thực Chiến" width="100%" />
+      <b>Voting Portal &amp; Team Showcase (<code>/</code>)</b><br/>
+      <img src="e2e/screenshots/01-home-desktop-initial.png" alt="AI Showcase Voting home portal" width="100%" />
     </td>
     <td width="50%" align="center" valign="top">
-      <b>Bảng Xếp Hạng Realtime SSE &amp; Sân Khấu Top 3 (<code>/leaderboard</code>)</b><br/>
-      <img src="e2e/screenshots/04-leaderboard-desktop.png" alt="Bảng xếp hạng bình chọn trực tiếp" width="100%" />
+      <b>Real-Time SSE Leaderboard &amp; Top 3 Podium (<code>/leaderboard</code>)</b><br/>
+      <img src="e2e/screenshots/04-leaderboard-desktop.png" alt="Real-time SSE awards leaderboard" width="100%" />
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <b>Trung Tâm Điều Hành, Giám Sát Audit Log &amp; Xuất Báo Cáo (<code>/admin</code>)</b><br/>
-      <img src="e2e/screenshots/05-admin-desktop.png" alt="Trang quản trị Admin Console và Audit Log" width="88%" />
+      <b>Admin Control Center, Audit Log &amp; Report Export (<code>/admin</code>)</b><br/>
+      <img src="e2e/screenshots/05-admin-desktop.png" alt="Admin Console and Audit Log" width="88%" />
     </td>
   </tr>
 </table>
 
 ---
 
-## Hệ thống chống gian lận 4 lớp
+## 4-Layer Anti-Cheating System
 
-| Lớp bảo vệ | Cơ chế thực thi | Hành vi bị chặn |
+| Protection Layer | Enforcement Mechanism | Blocked Behavior |
 |---|---|---|
-| **1. Xác thực danh sách lớp** | Chuẩn hóa Unicode tiếng Việt + đối chiếu chính xác cặp `Họ tên + MSSV` từ Google Sheet CSV (Read-Only) | Giả mạo danh tính hoặc nhập sai cặp Họ tên / MSSV (`VOTER_NOT_FOUND`) |
-| **2. Chặn tự bình chọn nhóm mình** | Kiểm tra ở UI, Service và ràng buộc cứng DB `CHECK(voter_group_id <> target_group_id)` | Thành viên bình chọn cho chính đội của mình (`SELF_VOTE_FORBIDDEN`) |
-| **3. Chống bỏ phiếu trùng & Race-condition** | Ràng buộc `UNIQUE(mssv_normalized)` kết hợp transaction `BEGIN IMMEDIATE` trên SQLite WAL | Bỏ phiếu lần 2 hoặc gửi nhiều request song song cùng lúc (`ALREADY_VOTED`) |
-| **4. Rate Limiting & Audit Trail** | Giới hạn tần suất theo IP băm (`IP_HASH_SALT`) cho `/verify` và `/votes`, kiểm tra trạng thái cổng `votingOpen`, lưu toàn bộ dấu vết vào Audit Log | Spam request (`RATE_LIMITED`) hoặc gửi phiếu khi cổng đã đóng (`VOTING_CLOSED`) |
+| **1. Official Roster Verification** | Vietnamese Unicode normalization + exact `Full Name + Student ID` lookup against the read-only Google Sheet CSV | Impersonation or mismatched name / Student ID (`VOTER_NOT_FOUND`) |
+| **2. Self-Vote Prevention** | Validated in UI, service layer, and database constraint `CHECK(voter_group_id <> target_group_id)` | Team members voting for their own team (`SELF_VOTE_FORBIDDEN`) |
+| **3. Duplicate & Race-Condition Guard** | `UNIQUE(mssv_normalized)` constraint combined with `BEGIN IMMEDIATE` transactions on SQLite WAL | Voting twice or firing concurrent parallel requests (`ALREADY_VOTED`) |
+| **4. Rate Limiting & Audit Trail** | Salted IP-hash (`IP_HASH_SALT`) rate limits on `/verify` and `/votes`, `votingOpen` gate checks, and full Audit Log persistence | Request flooding (`RATE_LIMITED`) or voting after polls close (`VOTING_CLOSED`) |
 
 ---
 
-## Kiến trúc hệ thống
+## System Architecture
 
 ```mermaid
 flowchart LR
-  User["Cử tri / Ban tổ chức\n(Desktop & Mobile)"] --> FE["FE/ — Next.js 15 App Router\nReact 19 · Tailwind v4 · Framer Motion"]
+  User["Voters / Organizers\n(Desktop & Mobile)"] --> FE["FE/ — Next.js 15 App Router\nReact 19 · Tailwind v4 · Framer Motion"]
 
-  FE -->|"Chế độ Full-Stack\n(khi cấu hình BACKEND_URL)"| BE["BE/ — Express + Node.js 24\nSQLite WAL · SSE Stream · Rate Limiter"]
+  FE -->|"Full-Stack Mode\n(when BACKEND_URL is set)"| BE["BE/ — Express + Node.js 24\nSQLite WAL · SSE Stream · Rate Limiter"]
   BE --> DB[("voting.db\nSQLite WAL")]
-  BE -->|"Read-Only CSV Sync"| SHEET["Google Sheet CSV\n(Danh sách lớp gốc)"]
+  BE -->|"Read-Only CSV Sync"| SHEET["Google Sheet CSV\n(Official Class Roster)"]
 
-  FE -.->|"Chế độ Standalone Vercel\n(khi không đặt BACKEND_URL)"| BLOB[("@vercel/blob\nNext.js API Route")]
+  FE -.->|"Standalone Vercel Mode\n(without BACKEND_URL)"| BLOB[("@vercel/blob\nNext.js API Route")]
   BLOB -.->|"Read-Only CSV Sync"| SHEET
 ```
 
@@ -82,29 +83,29 @@ flowchart LR
 
 ## API Reference
 
-| Nhóm | Method | Endpoint | Quyền | Mô tả |
+| Group | Method | Endpoint | Access | Description |
 |---|---|---|---|---|
-| **System** | `GET` | `/api/health` | Public | Kiểm tra trạng thái máy chủ và database |
-| **Voting** | `GET` | `/api/groups` | Public | Lấy danh sách nhóm thi, thành viên, link demo & thống kê tổng quan |
-| **Voting** | `POST` | `/api/voter/verify` | Public | Xác thực cặp `fullName` + `mssv` trước khi bình chọn |
-| **Voting** | `POST` | `/api/votes` | Public (Verified) | Ghi nhận phiếu bầu hợp lệ (chống trùng & tự vote) và trả mã biên lai |
-| **Realtime** | `GET` | `/api/leaderboard` | Public | Lấy dữ liệu bảng xếp hạng hiện tại và nhật ký minh bạch (che MSSV) |
-| **Realtime** | `GET` | `/api/leaderboard/stream` | Public | Kênh **Server-Sent Events (SSE)** đẩy cập nhật bảng xếp hạng tức thời |
-| **Admin Auth** | `POST` | `/api/admin/login` | Public | Đăng nhập quản trị viên, cấp phiên Cookie `HttpOnly` |
-| **Admin Auth** | `POST` | `/api/admin/logout` | Public | Đăng xuất và xóa Cookie phiên quản trị |
-| **Admin Auth** | `GET` | `/api/admin/session` | Public | Kiểm tra trạng thái phiên đăng nhập quản trị |
-| **Admin** | `GET` | `/api/admin/overview` | Admin | Tổng quan số phiếu, cảnh báo dữ liệu Google Sheet, thống kê gian lận bị chặn |
-| **Admin** | `POST` | `/api/admin/sync-sheet` | Admin | Đồng bộ lại dữ liệu từ Google Sheet CSV (chỉ đọc, giữ nguyên override) |
-| **Admin** | `PATCH` | `/api/admin/settings` | Admin | Bật/tắt cổng bình chọn (`votingOpen`) và chế độ ẩn kết quả (`hideResults`) |
-| **Admin** | `PATCH` | `/api/admin/groups/:id` | Admin | Cập nhật tên đề tài / link web demo HTTPS cho từng nhóm |
-| **Admin** | `GET` | `/api/admin/audit-logs` | Admin | Xem & lọc lịch sử toàn bộ lượt bình chọn hợp lệ và nỗ lực gian lận |
-| **Admin** | `GET` | `/api/admin/report.html` | Admin | Xuất báo cáo tổng kết cuộc thi định dạng HTML độc lập (mở offline) |
+| **System** | `GET` | `/api/health` | Public | Server & database health check |
+| **Voting** | `GET` | `/api/groups` | Public | List showcase teams, members, demo links & aggregate stats |
+| **Voting** | `POST` | `/api/voter/verify` | Public | Verify `fullName` + `mssv` pair prior to voting |
+| **Voting** | `POST` | `/api/votes` | Public (Verified) | Record a valid ballot (blocks duplicates & self-votes) and return receipt code |
+| **Realtime** | `GET` | `/api/leaderboard` | Public | Fetch current rankings and masked public vote log |
+| **Realtime** | `GET` | `/api/leaderboard/stream` | Public | **Server-Sent Events (SSE)** stream pushing live leaderboard updates |
+| **Admin Auth** | `POST` | `/api/admin/login` | Public | Authenticate admin and issue `HttpOnly` session cookie |
+| **Admin Auth** | `POST` | `/api/admin/logout` | Public | Sign out and clear admin session cookie |
+| **Admin Auth** | `GET` | `/api/admin/session` | Public | Check active admin session status |
+| **Admin** | `GET` | `/api/admin/overview` | Admin | Ballot totals, Google Sheet sync warnings & blocked cheating metrics |
+| **Admin** | `POST` | `/api/admin/sync-sheet` | Admin | Re-sync read-only Google Sheet CSV while preserving demo URL overrides |
+| **Admin** | `PATCH` | `/api/admin/settings` | Admin | Toggle voting portal (`votingOpen`) and blind-results mode (`hideResults`) |
+| **Admin** | `PATCH` | `/api/admin/groups/:id` | Admin | Update project title or HTTPS demo URL for a team |
+| **Admin** | `GET` | `/api/admin/audit-logs` | Admin | Filter & inspect all valid votes and blocked cheating attempts |
+| **Admin** | `GET` | `/api/admin/report.html` | Admin | Export standalone offline HTML summary report |
 
 ---
 
-## Khởi chạy cục bộ & Docker
+## Local Development & Docker
 
-### 1. Chạy phát triển Local (Node.js 24+)
+### 1. Local Development (Node.js 24+)
 
 ```bash
 git clone https://github.com/VectorNguyen/ai-showcase-voting.git
@@ -112,20 +113,20 @@ cd ai-showcase-voting
 npm install
 cp .env.example .env
 
-# Chạy song song BE (port 4000) và FE (port 3000)
+# Run BE (port 4000) and FE (port 3000) together
 npm run dev
 
-# Hoặc chạy tách riêng 2 terminal:
+# Or run in two separate terminals:
 npm run dev:be   # http://localhost:4000
 npm run dev:fe   # http://localhost:3000
 ```
 
-- **Trang bình chọn:** `http://localhost:3000`
-- **Bảng xếp hạng:** `http://localhost:3000/leaderboard`
-- **Trang quản trị:** `http://localhost:3000/admin` *(mặc định dev: `admin` / `admin123456`)*
+- **Voting Portal:** `http://localhost:3000`
+- **Live Leaderboard:** `http://localhost:3000/leaderboard`
+- **Admin Console:** `http://localhost:3000/admin` *(default dev credentials: `admin` / `admin123456`)*
 - **Backend Health:** `http://localhost:4000/api/health`
 
-### 2. Chạy bằng Docker Compose
+### 2. Docker Compose
 
 ```bash
 cp .env.example .env
@@ -134,45 +135,44 @@ docker compose up --build
 
 ---
 
-## Hướng dẫn Deploy Production
+## Production Deployment
 
-### Cách A — Full-Stack: Render (`BE/` SQLite WAL) + Vercel (`FE/`) *(Khuyên dùng cho SSE Realtime)*
+### Option A — Full-Stack: Render (`BE/` SQLite WAL) + Vercel (`FE/`) *(Recommended for SSE Realtime)*
 
-1. **Deploy Backend (`BE/`) lên Render:**
-   - Truy cập [Render](https://render.com) → **New → Blueprint** → chọn repo `VectorNguyen/ai-showcase-voting`.
-   - Render tự đọc [`render.yaml`](render.yaml) (sử dụng `BE/Dockerfile`, vùng Singapore, gắn Persistent Disk `/app/data` lưu `voting.db`, healthcheck `/api/health`).
-   - Điền biến `ADMIN_PASSWORD` (các biến `SESSION_SECRET`, `IP_HASH_SALT`, `GOOGLE_SHEET_CSV_URL`, `COOKIE_SECURE=true` đã được cấu hình sẵn) → nhấn **Apply**.
-   - Lưu lại URL backend (ví dụ `https://ai-modern-voting-be.onrender.com`).
+1. **Deploy Backend (`BE/`) to Render:**
+   - Open [Render](https://render.com) → **New → Blueprint** → select `VectorNguyen/ai-showcase-voting`.
+   - Render reads [`render.yaml`](render.yaml) (`BE/Dockerfile`, Singapore region, Persistent Disk `/app/data` for `voting.db`, `/api/health` healthcheck).
+   - Set `ADMIN_PASSWORD` (`SESSION_SECRET`, `IP_HASH_SALT`, `GOOGLE_SHEET_CSV_URL`, `COOKIE_SECURE=true` are pre-configured) → click **Apply**.
+   - Copy the backend URL (e.g., `https://ai-modern-voting-be.onrender.com`).
 
-2. **Deploy Frontend (`FE/`) lên Vercel:**
-   - Truy cập [Vercel](https://vercel.com/new) → Import repo `VectorNguyen/ai-showcase-voting`.
-   - Đặt **Root Directory** = `FE` (tự động nhận [`FE/vercel.json`](FE/vercel.json) vùng Singapore `sin1`).
-   - Thêm biến môi trường:
-     - `BACKEND_URL` = `https://<your-render-service>.onrender.com` *(không có dấu `/` ở cuối)*
-   - Nhấn **Deploy**. Toàn bộ `/api/*` sẽ được proxy same-origin sang Render nên Cookie `HttpOnly; Secure; SameSite=Lax` của `/admin` hoạt động liền mạch.
+2. **Deploy Frontend (`FE/`) to Vercel:**
+   - Open [Vercel](https://vercel.com/new) → import `VectorNguyen/ai-showcase-voting`.
+   - Set **Root Directory** = `FE` (automatically picks up [`FE/vercel.json`](FE/vercel.json) in Singapore `sin1`).
+   - Add environment variable: `BACKEND_URL` = `https://<your-render-service>.onrender.com` *(no trailing `/`)*.
+   - Deploy — `/api/*` proxies same-origin to Render so `HttpOnly; Secure; SameSite=Lax` admin cookies work seamlessly.
 
-### Cách B — 100% Standalone trên Vercel (`FE/` + Vercel Blob)
+### Option B — 100% Standalone on Vercel (`FE/` + Vercel Blob)
 
-Nếu chỉ muốn deploy duy nhất 1 project trên Vercel (không cần Render):
-1. Import repo `VectorNguyen/ai-showcase-voting` trên Vercel với **Root Directory** = `FE`.
-2. **Không** đặt `BACKEND_URL` — Next.js sẽ tự dùng built-in API route (`FE/src/app/api/[...path]/route.ts`) kết hợp **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`).
-3. Thiết lập `ADMIN_PASSWORD`, `SESSION_SECRET`, `GOOGLE_SHEET_CSV_URL`, và gắn Vercel Blob Store trong Project Settings → nhấn **Deploy**.
+To deploy as a single Vercel project with no external backend:
+1. Import `VectorNguyen/ai-showcase-voting` on Vercel with **Root Directory** = `FE`.
+2. Leave `BACKEND_URL` unset — Next.js uses its built-in API route (`FE/src/app/api/[...path]/route.ts`) backed by **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`).
+3. Configure `ADMIN_PASSWORD`, `SESSION_SECRET`, `GOOGLE_SHEET_CSV_URL`, attach a Vercel Blob Store, and deploy.
 
 ---
 
-## Kiểm thử & Xác minh chất lượng
+## Testing & Verification
 
 ```bash
-npm run typecheck   # Strict TypeScript cho cả BE/ và FE/
+npm run typecheck   # Strict TypeScript across BE/ and FE/
 npm test            # Vitest: BE (19 tests: anti-cheating, CSV, normalizer, API) + FE (6 UI tests)
-npm run build       # Production build BE/ và FE/
+npm run build       # Production build for BE/ and FE/
 ```
 
-Bộ kiểm thử đầu-cuối Playwright (`e2e/verify.mjs`, `e2e/verify-reports.mjs`) tự động chụp ảnh kiểm định trên cả **Desktop `1440×900`** và **Mobile `375×812`**, lưu tại [`e2e/screenshots/`](e2e/screenshots/).
+Playwright E2E scripts (`e2e/verify.mjs`, `e2e/verify-reports.mjs`) automatically capture verification screenshots on both **Desktop `1440×900`** and **Mobile `375×812`**, stored in [`e2e/screenshots/`](e2e/screenshots/).
 
 ---
 
-## Cấu trúc Workspace
+## Workspace Structure
 
 ```text
 ai-showcase-voting/
@@ -194,10 +194,10 @@ ai-showcase-voting/
 
 ---
 
-## Tài liệu & Báo cáo
+## Documentation & Reports
 
-- **Đặc tả yêu cầu (SRS / PRD):** [docs/product/srs-voting-web.md](docs/product/srs-voting-web.md)
-- **Kiến trúc hệ thống:** [docs/architecture/voting-web.md](docs/architecture/voting-web.md)
-- **Hệ thống thiết kế (Stitch & Design System):** [docs/design/DESIGN_SYSTEM.md](docs/design/DESIGN_SYSTEM.md)
-- **Báo cáo tổng kết độc lập (HTML Offline):** [docs/reports/final-report.html](docs/reports/final-report.html)
+- **Requirements Specification (SRS / PRD):** [docs/product/srs-voting-web.md](docs/product/srs-voting-web.md)
+- **System Architecture:** [docs/architecture/voting-web.md](docs/architecture/voting-web.md)
+- **Design System (Stitch):** [docs/design/DESIGN_SYSTEM.md](docs/design/DESIGN_SYSTEM.md)
+- **Offline Final Summary Report (HTML):** [docs/reports/final-report.html](docs/reports/final-report.html)
 - **GitHub Project Board:** [Project #5](https://github.com/users/VectorNguyen/projects/5)
