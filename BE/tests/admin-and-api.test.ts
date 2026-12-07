@@ -7,6 +7,8 @@ import { VotingDatabase } from "../src/db.js";
 import { SheetSyncService } from "../src/sheet-sync.js";
 import { REAL_SHEET_CSV } from "./fixture.js";
 
+const FPT_LOCATION = { lat: 10.8411276, lng: 106.809883, accuracy: 20 };
+
 describe("Admin Auth, Sheet Sync Overrides, Blind Mode & Report API", () => {
   let db: VotingDatabase;
 
@@ -108,11 +110,13 @@ describe("Admin Auth, Sheet Sync Overrides, Blind Mode & Report API", () => {
       fullName: "Huỳnh Khắc Kiệt",
       mssv: "CE200178",
       targetGroupId: "nhom-2",
+      location: FPT_LOCATION,
     });
     await request(app).post("/api/votes").send({
       fullName: "Nguyễn Văn Minh Tâm",
       mssv: "SE203202",
       targetGroupId: "nhom-2",
+      location: FPT_LOCATION,
     });
 
     // Enable Blind Mode
@@ -188,6 +192,7 @@ describe("Admin Auth, Sheet Sync Overrides, Blind Mode & Report API", () => {
       fullName: "Huỳnh Khắc Kiệt",
       mssv: "CE200178",
       targetGroupId: "nhom-2",
+      location: FPT_LOCATION,
     });
     expect(beforeVote.status).toBe(201);
 
@@ -202,6 +207,7 @@ describe("Admin Auth, Sheet Sync Overrides, Blind Mode & Report API", () => {
       fullName: "Huỳnh Khắc Kiệt",
       mssv: "CE200178",
       targetGroupId: "nhom-8",
+      location: FPT_LOCATION,
     });
     expect(dupCheck.status).toBe(409);
 
@@ -210,6 +216,7 @@ describe("Admin Auth, Sheet Sync Overrides, Blind Mode & Report API", () => {
       fullName: "Trần Minh Tân",
       mssv: "SE229999",
       targetGroupId: "nhom-2",
+      location: FPT_LOCATION,
     });
     expect(newVote.status).toBe(201);
 

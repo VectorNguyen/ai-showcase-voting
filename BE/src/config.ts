@@ -1,3 +1,9 @@
+import {
+  DEFAULT_FPT_CAMPUS_LAT,
+  DEFAULT_FPT_CAMPUS_LNG,
+  DEFAULT_FPT_CAMPUS_RADIUS_M,
+} from "./geofence.js";
+
 export interface AppConfig {
   port: number;
   nodeEnv: string;
@@ -13,6 +19,10 @@ export interface AppConfig {
   rateLimitWindowMs: number;
   cacheTtlMs: number;
   initialVotingOpen: boolean;
+  campusLat: number;
+  campusLng: number;
+  campusRadiusMeters: number;
+  requireCampusLocation: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -35,5 +45,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitWindowMs: Number(env.RATE_LIMIT_WINDOW_MS ?? 60_000),
     cacheTtlMs: Number(env.CACHE_TTL_MS ?? 60_000),
     initialVotingOpen: env.INITIAL_VOTING_OPEN !== "false",
+    campusLat: Number(env.FPT_CAMPUS_LAT ?? DEFAULT_FPT_CAMPUS_LAT),
+    campusLng: Number(env.FPT_CAMPUS_LNG ?? DEFAULT_FPT_CAMPUS_LNG),
+    campusRadiusMeters: Number(env.FPT_CAMPUS_RADIUS_M ?? DEFAULT_FPT_CAMPUS_RADIUS_M),
+    requireCampusLocation: env.REQUIRE_CAMPUS_LOCATION !== "false",
   };
 }

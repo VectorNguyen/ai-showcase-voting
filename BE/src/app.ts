@@ -9,6 +9,7 @@ import {
 } from "./auth.js";
 import type { AppConfig } from "./config.js";
 import type { VotingDatabase } from "./db.js";
+import { checkCampusGeofence } from "./geofence.js";
 import { hashIp, validateDemoUrl } from "./normalizer.js";
 import { SlidingWindowRateLimiter } from "./rate-limiter.js";
 import { buildReportFilename, generateHtmlReport } from "./report.js";
@@ -19,10 +20,17 @@ const VerifyVoterSchema = z.object({
   mssv: z.string().trim().min(1, "Vui lòng nhập MSSV").max(32),
 });
 
+const LocationSchema = z.object({
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
+  accuracy: z.number().finite().nonnegative().optional(),
+});
+
 const CastVoteSchema = z.object({
   fullName: z.string().trim().min(1, "Vui lòng nhập Họ và tên").max(120),
   mssv: z.string().trim().min(1, "Vui lòng nhập MSSV").max(32),
   targetGroupId: z.string().trim().min(1, "Vui lòng chọn nhóm bình chọn").max(64),
+  location: LocationSchema.optional(),
 });
 
 const AdminLoginSchema = z.object({
@@ -139,10 +147,28 @@ export function createApp(deps: AppDependencies): {
     });
   });
 
-  // 2. Public Groups + Stats + Settings (cached 60s)
-  app.get("/api/groups", (_req, res) => {
+  // 2. Public Groups + Stats + Settings (cached 60s, supports ?refresh=1 & 3-min auto-sync)
+  let lastPublicSheetSyncMs = 0;
+  app.get("/api/groups", async (req, res) => {
     const now = Date.now();
-    if (groupsCache && groupsCache.expiresAt > now) {
+    const forceRefresh = req.query.refresh === "1" || req.query.refresh === "true";
+
+    const settingsBefore = db.getSettings();
+    const lastSyncedMs = settingsBefore.lastSyncedAt ? Date.parse(settingsBefore.lastSyncedAt) : 0;
+    const isStale = !lastSyncedMs || now - lastSyncedMs > 180_000;
+    const canSyncNow = now - lastPublicSheetSyncMs > 30_000;
+
+    if ((forceRefresh && canSyncNow) || (isStale && canSyncNow)) {
+      lastPublicSheetSyncMs = now;
+      try {
+        await syncService.syncNow();
+        invalidateCache();
+      } catch {
+        // Fallback cleanly to current DB state if Google Sheet is temporarily unreachable
+      }
+    }
+
+    if (!forceRefresh && groupsCache && groupsCache.expiresAt > now) {
       res.setHeader("X-Cache", "HIT");
       res.json(groupsCache.value);
       return;
@@ -238,6 +264,27 @@ export function createApp(deps: AppDependencies): {
       res.status(400).json({
         code: "INVALID_INPUT",
         message: parsed.error.issues[0]?.message ?? "Thông tin bình chọn không hợp lệ",
+      });
+      return;
+    }
+
+    // Geofence check: must be inside FPT University HCMC (Saigon Hi-Tech Park)
+    const geo = checkCampusGeofence(parsed.data.location, config);
+    if (!geo.ok) {
+      db.recordAudit({
+        eventType: "VOTE_CAST",
+        outcome: "REJECTED",
+        errorCode: geo.code,
+        fullNameInput: parsed.data.fullName,
+        mssvRaw: parsed.data.mssv,
+        targetGroupId: parsed.data.targetGroupId,
+        ipHash,
+        userAgent,
+      });
+      res.status(geo.status).json({
+        code: geo.code,
+        message: geo.message,
+        distanceMeters: geo.distanceMeters,
       });
       return;
     }

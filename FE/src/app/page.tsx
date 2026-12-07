@@ -24,6 +24,7 @@ import { TeamCard } from "@/components/TeamCard";
 import { VoteConfirmModal } from "@/components/VoteConfirmModal";
 import { VoterVerifyBar } from "@/components/VoterVerifyBar";
 import { api, ApiError } from "@/lib/api";
+import type { GeoCoordinates } from "@/lib/geofence";
 import type { Group, GroupsResponse, VerifiedVoter, VoteReceipt } from "@/lib/types";
 
 const VOTER_STORAGE_KEY = "ai_modern_voting_verified_voter_v1";
@@ -31,6 +32,7 @@ const VOTER_STORAGE_KEY = "ai_modern_voting_verified_voter_v1";
 export default function VotingHomePage() {
   const [data, setData] = useState<GroupsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -48,24 +50,38 @@ export default function VotingHomePage() {
 
   const verifyInputRef = useRef<HTMLInputElement | null>(null);
 
-  const fetchGroups = useCallback(async () => {
-    setLoadError(null);
+  const fetchGroups = useCallback(async (opts?: { forceRefresh?: boolean; silent?: boolean }) => {
+    const forceRefresh = Boolean(opts?.forceRefresh);
+    const silent = Boolean(opts?.silent);
+    if (!silent) setLoadError(null);
+    if (forceRefresh) setRefreshing(true);
     try {
-      const res = await api.getGroups();
+      const res = await api.getGroups(forceRefresh);
       setData(res);
+      if (forceRefresh) {
+        toast.success("Đã cập nhật danh sách đội thi mới nhất.");
+      }
     } catch (err) {
-      setLoadError(
-        err instanceof ApiError
-          ? err.message
-          : "Không thể tải danh sách nhóm dự thi. Vui lòng thử lại."
-      );
+      if (!silent) {
+        setLoadError(
+          err instanceof ApiError
+            ? err.message
+            : "Không thể tải danh sách nhóm dự thi. Vui lòng thử lại."
+        );
+      }
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     void fetchGroups();
+    // Auto-refresh team list & live vote counts every 60 seconds
+    const timer = window.setInterval(() => {
+      void fetchGroups({ silent: true });
+    }, 60_000);
+    return () => window.clearInterval(timer);
   }, [fetchGroups]);
 
   // Restore saved voter session after mount and re-validate against BE
@@ -120,7 +136,7 @@ export default function VotingHomePage() {
     setTimeout(() => verifyInputRef.current?.focus(), 250);
   };
 
-  const handleConfirmVote = async () => {
+  const handleConfirmVote = async (location: GeoCoordinates) => {
     if (!selectedGroup || !voter || !voterRawInput) return;
     setVoteSubmitting(true);
     setVoteError(null);
@@ -128,7 +144,8 @@ export default function VotingHomePage() {
       const res = await api.castVote(
         voterRawInput.fullName,
         voterRawInput.mssv,
-        selectedGroup.id
+        selectedGroup.id,
+        location
       );
       setReceipt(res);
       setVoter((prev) =>
@@ -282,26 +299,45 @@ export default function VotingHomePage() {
         {/* Search Toolbar */}
         <section aria-label="Danh sách các nhóm dự thi" className="space-y-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Award className="h-5 w-5 text-indigo-400" aria-hidden="true" />
               <h2 className="text-lg font-bold text-white sm:text-xl">
                 Danh Sách Các Nhóm Dự Thi ({filteredGroups.length})
               </h2>
+              {data?.lastSyncedAt && (
+                <span className="text-xs text-slate-400">
+                  · Tự cập nhật mỗi phút
+                </span>
+              )}
             </div>
 
-            <div className="relative w-full sm:max-w-sm">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                aria-label="Tìm nhóm, đề tài hoặc thành viên"
-                placeholder="Tìm nhóm, đề tài, thành viên..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-white/12 bg-slate-900/75 py-2 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
-              />
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+              <div className="relative w-full sm:w-72">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  aria-label="Tìm nhóm, đề tài hoặc thành viên"
+                  placeholder="Tìm nhóm, đề tài, thành viên..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="min-h-[44px] w-full rounded-xl border border-white/12 bg-slate-900/75 py-2 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void fetchGroups({ forceRefresh: true })}
+                disabled={refreshing || loading}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-100 transition hover:bg-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                {refreshing ? "Đang cập nhật..." : "Cập nhật danh sách"}
+              </button>
             </div>
           </div>
 
