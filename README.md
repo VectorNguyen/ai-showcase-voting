@@ -24,7 +24,7 @@
 
 ### Key Features
 
-- **Intuitive Voting Portal (`/`):** Verifies voter identity via `Full Name + Student ID`, supports instant search across team names, project titles, and members, links directly to each team's live demo, and issues a cryptographically formatted vote receipt (`ATC-XXXXXXXX`) with celebratory feedback.
+- **Intuitive Voting Portal (`/`):** Verifies voter identity via `Full Name + Student ID` **and GPS geofencing within FPT University HCMC (Saigon Hi-Tech Park, 500m radius)**, supports instant search across team names, project titles, and members, provides a manual **Refresh List** button alongside 60-second auto-sync, links directly to each team's live demo, and issues a cryptographically formatted vote receipt (`ATC-XXXXXXXX`) with celebratory feedback.
 - **Live Gala Leaderboard (`/leaderboard`):** Features a **Top 3 Awards Podium** (Champion, 1st Runner-Up, 2nd Runner-Up), real-time rankings pushed over an **SSE Stream**, and a **Public Vote Transparency Feed** that masks Student IDs (e.g., `SE18****46`) to balance openness with voter privacy.
 - **Admin Control Center (`/admin`):** Protected by **`HttpOnly; SameSite=Lax` cookie sessions**; supports opening/closing polls, toggling blind-results mode to build suspense before awards announcements, re-syncing Google Sheets while preserving custom demo URL overrides, inspecting blocked cheating attempts in the Audit Log, and exporting a standalone offline HTML summary report.
 - **Two Flexible Deployment Modes:** Run Full-Stack (`FE/` Next.js + `BE/` Express & SQLite WAL on Docker/Render) **or** deploy **100% Standalone on Vercel** (`FE/` Next.js built-in API routes + `@vercel/blob`).
@@ -62,6 +62,7 @@
 | **2. Self-Vote Prevention** | Validated in UI, service layer, and database constraint `CHECK(voter_group_id <> target_group_id)` | Team members voting for their own team (`SELF_VOTE_FORBIDDEN`) |
 | **3. Duplicate & Race-Condition Guard** | `UNIQUE(mssv_normalized)` constraint combined with `BEGIN IMMEDIATE` transactions on SQLite WAL | Voting twice or firing concurrent parallel requests (`ALREADY_VOTED`) |
 | **4. Rate Limiting & Audit Trail** | Salted IP-hash (`IP_HASH_SALT`) rate limits on `/verify` and `/votes`, `votingOpen` gate checks, and full Audit Log persistence | Request flooding (`RATE_LIMITED`) or voting after polls close (`VOTING_CLOSED`) |
+| **5. Campus GPS Geofencing** | Browser GPS + server-side Haversine distance validation against **FPT University HCMC (Saigon Hi-Tech Park, 500m radius)** | Missing GPS (`LOCATION_REQUIRED`) or voting from outside campus (`OUTSIDE_CAMPUS`) |
 
 ---
 

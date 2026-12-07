@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { checkCampusGeofence } from "@/lib/geofence";
 import {
   buildGroupsAndStats,
   buildLeaderboard,
@@ -32,10 +33,17 @@ const VerifySchema = z.object({
   mssv: z.string().trim().min(1, "Vui lòng nhập MSSV").max(32),
 });
 
+const LocationSchema = z.object({
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
+  accuracy: z.number().finite().nonnegative().optional(),
+});
+
 const VoteSchema = z.object({
   fullName: z.string().trim().min(1, "Vui lòng nhập Họ và tên").max(120),
   mssv: z.string().trim().min(1, "Vui lòng nhập MSSV").max(32),
   targetGroupId: z.string().trim().min(1, "Vui lòng chọn nhóm bình chọn").max(64),
+  location: LocationSchema.optional(),
 });
 
 const LoginSchema = z.object({
@@ -56,8 +64,9 @@ const GroupPatchSchema = z.object({
   description: z.string().max(1000).optional(),
 });
 
-// Simple per-instance sliding-window rate limiter
+// Simple per-instance sliding-window rate limiter & sheet sync throttle
 const buckets = new Map<string, number[]>();
+let lastPublicSheetSyncMs = 0;
 function checkRateLimit(key: string, max: number, windowMs = 60_000): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
   const cutoff = now - windowMs;
@@ -115,6 +124,26 @@ export async function GET(req: NextRequest, context: RouteContext) {
     }
 
     if (route === "/groups") {
+      const forceRefresh =
+        req.nextUrl.searchParams.get("refresh") === "1" ||
+        req.nextUrl.searchParams.get("refresh") === "true";
+      const now = Date.now();
+      const initial = await buildGroupsAndStats(false);
+      const lastSyncedMs = initial.settings.lastSyncedAt
+        ? Date.parse(initial.settings.lastSyncedAt)
+        : 0;
+      const isStale = !lastSyncedMs || now - lastSyncedMs > 180_000;
+      const canSyncNow = now - lastPublicSheetSyncMs > 30_000;
+
+      if ((forceRefresh && canSyncNow) || (isStale && canSyncNow)) {
+        lastPublicSheetSyncMs = now;
+        try {
+          await syncSheetNow();
+        } catch {
+          // Keep existing data if Google Sheet is temporarily unavailable
+        }
+      }
+
       const { settings, stats, groups } = await buildGroupsAndStats(false);
       return NextResponse.json({
         votingOpen: settings.votingOpen,
@@ -249,6 +278,24 @@ export async function POST(req: NextRequest, context: RouteContext) {
         return NextResponse.json(
           { code: "INVALID_INPUT", message: parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ" },
           { status: 400 }
+        );
+      }
+      const cfg = getServerConfig();
+      const geo = checkCampusGeofence(parsed.data.location, cfg);
+      if (!geo.ok) {
+        await recordAudit({
+          eventType: "VOTE_CAST",
+          outcome: "REJECTED",
+          errorCode: geo.code,
+          fullNameInput: parsed.data.fullName,
+          mssvRaw: parsed.data.mssv,
+          targetGroupId: parsed.data.targetGroupId,
+          ipHash: meta.ipHash,
+          userAgent: meta.userAgent,
+        });
+        return NextResponse.json(
+          { code: geo.code, message: geo.message, distanceMeters: geo.distanceMeters },
+          { status: geo.status }
         );
       }
       const result = await castVote(

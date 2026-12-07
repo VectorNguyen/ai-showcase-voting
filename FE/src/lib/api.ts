@@ -1,3 +1,4 @@
+import type { GeoCoordinates } from "./geofence";
 import type { z } from "zod";
 import {
   AdminAuditLogsResponseSchema,
@@ -68,7 +69,10 @@ async function fetchJson<T>(
 }
 
 export const api = {
-  getGroups: () => fetchJson("/api/groups", GroupsResponseSchema, { cache: "no-store" }),
+  getGroups: (refresh = false) =>
+    fetchJson(refresh ? "/api/groups?refresh=1" : "/api/groups", GroupsResponseSchema, {
+      cache: "no-store",
+    }),
 
   verifyVoter: (fullName: string, mssv: string) =>
     fetchJson("/api/voter/verify", VoterVerifyResponseSchema, {
@@ -76,10 +80,15 @@ export const api = {
       body: JSON.stringify({ fullName, mssv }),
     }),
 
-  castVote: (fullName: string, mssv: string, targetGroupId: string) =>
+  castVote: (
+    fullName: string,
+    mssv: string,
+    targetGroupId: string,
+    location?: GeoCoordinates
+  ) =>
     fetchJson("/api/votes", CastVoteResponseSchema, {
       method: "POST",
-      body: JSON.stringify({ fullName, mssv, targetGroupId }),
+      body: JSON.stringify({ fullName, mssv, targetGroupId, location }),
     }),
 
   getLeaderboard: () =>

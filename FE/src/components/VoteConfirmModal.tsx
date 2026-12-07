@@ -2,9 +2,24 @@
 
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, CheckCircle2, ShieldCheck, Trophy, Vote, X } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  MapPin,
+  RefreshCw,
+  ShieldCheck,
+  Trophy,
+  Vote,
+  X,
+} from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  checkCampusGeofence,
+  formatDistanceVi,
+  type GeoCoordinates,
+} from "@/lib/geofence";
 import type { Group, VerifiedVoter, VoteReceipt } from "@/lib/types";
 
 interface VoteConfirmModalProps {
@@ -13,9 +28,15 @@ interface VoteConfirmModalProps {
   receipt: VoteReceipt | null;
   submitting: boolean;
   errorMessage: string | null;
-  onConfirm: () => Promise<void>;
+  onConfirm: (location: GeoCoordinates) => Promise<void>;
   onClose: () => void;
 }
+
+type GeoState =
+  | { status: "checking" }
+  | { status: "inside"; coords: GeoCoordinates; distanceMeters: number }
+  | { status: "outside"; coords: GeoCoordinates; distanceMeters: number; message: string }
+  | { status: "error"; message: string };
 
 export function VoteConfirmModal({
   targetGroup,
@@ -29,6 +50,53 @@ export function VoteConfirmModal({
   const reduced = useReducedMotion();
   const isOpen = Boolean(targetGroup || receipt);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const [geoState, setGeoState] = useState<GeoState>({ status: "checking" });
+
+  const requestLocation = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoState({
+        status: "error",
+        message:
+          "Trình duyệt không hỗ trợ định vị GPS. Vui lòng dùng trình duyệt có định vị tại ĐH FPT — Khu Công nghệ Cao TP.HCM.",
+      });
+      return;
+    }
+    setGeoState({ status: "checking" });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords: GeoCoordinates = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+        };
+        const check = checkCampusGeofence(coords);
+        if (check.ok) {
+          setGeoState({ status: "inside", coords, distanceMeters: check.distanceMeters });
+        } else {
+          setGeoState({
+            status: "outside",
+            coords,
+            distanceMeters: check.distanceMeters ?? 0,
+            message: check.message,
+          });
+        }
+      },
+      (err) => {
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? "Bạn đã từ chối quyền định vị. Vui lòng bật quyền Vị trí (Location) cho trang web để xác nhận bạn đang ở ĐH FPT — Khu Công nghệ Cao TP.HCM."
+            : "Không thể lấy tọa độ GPS lúc này. Vui lòng bật GPS và thử định vị lại.";
+        setGeoState({ status: "error", message: msg });
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (targetGroup && voter && !receipt) {
+      requestLocation();
+    }
+  }, [targetGroup, voter, receipt, requestLocation]);
 
   // Fire confetti when receipt appears
   useEffect(() => {
@@ -207,6 +275,41 @@ export function VoteConfirmModal({
                   </span>
                 </div>
 
+                {/* FPT University HCMC Geofence Verification */}
+                {geoState.status === "checking" ? (
+                  <div className="flex items-center gap-2.5 rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3 text-xs text-indigo-200">
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-300" aria-hidden="true" />
+                    <span>Đang xác thực vị trí tại ĐH FPT — Khu Công nghệ Cao TP.HCM...</span>
+                  </div>
+                ) : geoState.status === "inside" ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+                    <div className="flex items-start gap-2">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                      <span>
+                        <strong>Hợp lệ vị trí:</strong> Đang ở trong khu vực ĐH FPT — Khu Công nghệ Cao TP.HCM (~{formatDistanceVi(geoState.distanceMeters)}).
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    role="alert"
+                    className="space-y-2 rounded-xl border border-rose-500/35 bg-rose-500/12 p-3 text-xs text-rose-200"
+                  >
+                    <div className="flex items-start gap-2">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                      <span>{geoState.message}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={requestLocation}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/35 bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/30"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      Định vị lại
+                    </button>
+                  </div>
+                )}
+
                 {errorMessage && (
                   <div
                     role="alert"
@@ -227,10 +330,14 @@ export function VoteConfirmModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => void onConfirm()}
-                    disabled={submitting}
+                    onClick={() => {
+                      if (geoState.status === "inside") {
+                        void onConfirm(geoState.coords);
+                      }
+                    }}
+                    disabled={submitting || geoState.status !== "inside"}
                     data-testid="confirm-vote-submit"
-                    className="cta-gradient flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition disabled:opacity-60"
+                    className="cta-gradient flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Vote className="h-4 w-4" aria-hidden="true" />
                     {submitting ? "Đang ghi phiếu..." : "Xác nhận bình chọn"}

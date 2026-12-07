@@ -8,6 +8,8 @@ import { SlidingWindowRateLimiter } from "../src/rate-limiter.js";
 import { SheetSyncService } from "../src/sheet-sync.js";
 import { REAL_SHEET_CSV } from "./fixture.js";
 
+const FPT_LOCATION = { lat: 10.8411276, lng: 106.809883, accuracy: 20 };
+
 describe("Anti-Cheating & Atomic Voting API", () => {
   let db: VotingDatabase;
 
@@ -77,6 +79,7 @@ describe("Anti-Cheating & Atomic Voting API", () => {
       mssv: "CE200178",
       voterGroupId: "nhom-2", // spoofed field — BE must completely ignore!
       targetGroupId: "nhom-1",
+      location: FPT_LOCATION,
     });
 
     expect(res.status).toBe(403);
@@ -93,6 +96,7 @@ describe("Anti-Cheating & Atomic Voting API", () => {
           fullName: "Nguyễn Khắc Thành",
           mssv: "se204238",
           targetGroupId: "nhom-2",
+          location: FPT_LOCATION,
         })
       )
     );
@@ -119,10 +123,26 @@ describe("Anti-Cheating & Atomic Voting API", () => {
       fullName: "Huỳnh Khắc Kiệt",
       mssv: "CE200178",
       targetGroupId: "nhom-2",
+      location: FPT_LOCATION,
     });
 
     expect(res.status).toBe(403);
     expect(res.body.code).toBe("VOTING_CLOSED");
+  });
+
+  it("blocks voting outside FPT University HCMC campus with 403 OUTSIDE_CAMPUS", async () => {
+    const app = buildTestApp();
+
+    const outside = await request(app).post("/api/votes").send({
+      fullName: "Huỳnh Khắc Kiệt",
+      mssv: "CE200178",
+      targetGroupId: "nhom-2",
+      location: { lat: 10.7725, lng: 106.698 },
+    });
+
+    expect(outside.status).toBe(403);
+    expect(outside.body.code).toBe("OUTSIDE_CAMPUS");
+    expect(outside.body.distanceMeters).toBeGreaterThan(10_000);
   });
 
   it("enforces IP rate limiting with 429 RATE_LIMITED and logs audit entry", async () => {

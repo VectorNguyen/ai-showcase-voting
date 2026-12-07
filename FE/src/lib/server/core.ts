@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { FPT_CAMPUS_LAT, FPT_CAMPUS_LNG, FPT_CAMPUS_RADIUS_M } from "@/lib/geofence";
 
 export const DEFAULT_SHEET_URL =
   "https://docs.google.com/spreadsheets/d/10jBJAt68jSR1cXLyDQuTV93GTu0tZ_9CfXqbzLTCAVg/export?format=csv&gid=0";
@@ -17,6 +18,10 @@ export function getServerConfig() {
     cookieSecure:
       process.env.COOKIE_SECURE === "true" || process.env.VERCEL === "1" || process.env.NODE_ENV === "production",
     ipHashSalt: process.env.IP_HASH_SALT || "ai-thuc-chien-2026-ip-salt",
+    campusLat: Number(process.env.FPT_CAMPUS_LAT ?? FPT_CAMPUS_LAT),
+    campusLng: Number(process.env.FPT_CAMPUS_LNG ?? FPT_CAMPUS_LNG),
+    campusRadiusMeters: Number(process.env.FPT_CAMPUS_RADIUS_M ?? FPT_CAMPUS_RADIUS_M),
+    requireCampusLocation: process.env.REQUIRE_CAMPUS_LOCATION !== "false",
   };
 }
 
