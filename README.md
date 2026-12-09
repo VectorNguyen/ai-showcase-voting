@@ -1,37 +1,44 @@
 <div align="center">
 
-# AI Showcase Voting
+# 🏆 AI Showcase Voting
 
-**Real-time web showcase voting portal & live awards leaderboard built for the AI Thực Chiến Product Showcase Gala**
+### One fair vote per student, results live on the big screen.
 
-[![Live Demo](https://img.shields.io/badge/Try_Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://ai-modern-voting.vercel.app)
-[![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+**A real-time voting site for a class product showcase: students verify themselves against the official class roster, cast one ballot for another team's project, and watch the live leaderboard; organizers open and close voting, hide results for suspense, and export a final report.**
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://ai-modern-voting.vercel.app)
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![Express](https://img.shields.io/badge/Express-Node_24-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://expressjs.com)
-[![SQLite WAL](https://img.shields.io/badge/SQLite-WAL_+_Vercel_Blob-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
-[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 
-[**Live Demo**](https://ai-modern-voting.vercel.app) · [**Screenshots**](#product-screenshots) · [**4-Layer Anti-Cheating**](#4-layer-anti-cheating-system) · [**Architecture**](#system-architecture) · [**API Reference**](#api-reference) · [**Setup & Deploy**](#local-development--docker)
+[**Try it**](https://ai-modern-voting.vercel.app) · [Features](#-what-it-does) · [How it was built](#-how-it-was-built) · [How it works](#-how-it-works) · [Run it locally](#-getting-started)
+
+[SRS / PRD](docs/product/srs-voting-web.md) · [Architecture](docs/architecture/voting-web.md) · [Design system](docs/design/DESIGN_SYSTEM.md) · [Final report](docs/reports/final-report.html)
 
 </div>
 
 ---
 
-## Overview
+## 💡 The problem
 
-**AI Showcase Voting** is a real-time web product awards voting platform crafted in a **Dark Luxury Glassmorphism** visual style (powered by **Framer Motion** and `canvas-confetti`). The system syncs team rosters and student lists in **read-only mode** from the official Google Sheet CSV, protects ballots with a 4-layer anti-cheating defense across Frontend and Backend, streams live rankings via **Server-Sent Events (SSE)**, and lets organizers export a **self-contained offline HTML final report**.
+At the *AI Thực Chiến* product showcase, student teams present their web apps and the class votes for the best one. A Google Form or a generic poll does not work well here:
 
-### Key Features
-
-- **Intuitive Voting Portal (`/`):** Verifies voter identity via `Full Name + Student ID` **and GPS geofencing within FPT University HCMC (Saigon Hi-Tech Park, 500m radius)**, supports instant search across team names, project titles, and members, provides a manual **Refresh List** button alongside 60-second auto-sync, links directly to each team's live demo, and issues a cryptographically formatted vote receipt (`ATC-XXXXXXXX`) with celebratory feedback.
-- **Live Gala Leaderboard (`/leaderboard`):** Features a **Top 3 Awards Podium** (Champion, 1st Runner-Up, 2nd Runner-Up), real-time rankings pushed over an **SSE Stream**, and a **Public Vote Transparency Feed** that masks Student IDs (e.g., `SE18****46`) to balance openness with voter privacy.
-- **Admin Control Center (`/admin`):** Protected by **`HttpOnly; SameSite=Lax` cookie sessions**; supports opening/closing polls, toggling blind-results mode to build suspense before awards announcements, re-syncing Google Sheets while preserving custom demo URL overrides, inspecting blocked cheating attempts in the Audit Log, and exporting a standalone offline HTML summary report.
-- **Two Flexible Deployment Modes:** Run Full-Stack (`FE/` Next.js + `BE/` Express & SQLite WAL on Docker/Render) **or** deploy **100% Standalone on Vercel** (`FE/` Next.js built-in API routes + `@vercel/blob`).
+- **Easy to cheat.** People can vote several times with other browsers or emails, use a name that is not in the class, or vote for their own team.
+- **Messy source data.** The class registration sheet has merged cells, extra spaces in names and student IDs, side tables, and changes right before the event.
+- **No control over the reveal.** Organizers cannot collect votes live while hiding the score until voting closes, or close voting instantly.
+- **No single place to look.** Nobody has one page to see every team, open their demos and follow the ranking.
 
 ---
 
-## Product Screenshots
+## 🎮 Try it in a minute
+
+1. Open the [**Live Demo**](https://ai-modern-voting.vercel.app): browse teams, search by team, project or member, and open a team's demo.
+2. Open [**/leaderboard**](https://ai-modern-voting.vercel.app/leaderboard) to see the podium and the live, masked vote feed.
+3. Voting itself needs a name and student ID from the class roster and a location on campus, so it is meant for the event.
+
+---
+
+## ✨ What it does
 
 <table>
   <tr>
@@ -52,9 +59,19 @@
   </tr>
 </table>
 
----
+### 1. Vote once, fairly
+- Sign in with **full name + student ID**, checked against the official roster (Vietnamese accents and spaces normalised).
+- One ballot per student, never for your own team, only on campus, and you get a receipt code (`ATC-XXXXXXXX`).
 
-## 4-Layer Anti-Cheating System
+### 2. A live leaderboard for the hall screen
+- A Top 3 podium and rankings pushed instantly over Server-Sent Events.
+- A public vote feed with masked student IDs (`SE18****46`), transparent without exposing anyone.
+
+### 3. An admin console for the organizers
+- Open or close voting, hide results until the reveal, re-sync the roster from Google Sheets while keeping edited demo links.
+- An audit log of every vote and every blocked attempt, and a one-file offline HTML report of the results.
+
+### 4. Five layers against cheating
 
 | Protection Layer | Enforcement Mechanism | Blocked Behavior |
 |---|---|---|
@@ -66,7 +83,24 @@
 
 ---
 
-## System Architecture
+## 🛠️ How it was built
+
+Built spec-first with AI: requirements and rules first, then design, then code, with tests and screenshots as evidence.
+
+| Step | What happened | Output |
+|---|---|---|
+| **1. Requirements** | Analysed the real class sheet (40 rows, merged cells, stray spaces), wrote the problems, users and rules, and the parsing rules for the roster. | [SRS / PRD](docs/product/srs-voting-web.md) |
+| **2. Design** | Designed the voting page, leaderboard and admin console for desktop and a 375 px phone in Google Stitch, and recorded the design system. | [`docs/design/`](docs/design/) |
+| **3. Architecture** | Chose two deployment modes (Express + SQLite on Render, or all-in-one on Vercel with Blob storage) and designed the anti-cheating layers down to database constraints. | [Architecture](docs/architecture/voting-web.md) |
+| **4. Backlog** | Split the work into issues on a GitHub Project board. | [Project #5](https://github.com/users/VectorNguyen/projects/5) |
+| **5. Build and test** | Back-end tests for every anti-cheating rule, the CSV parser and the API; front-end component tests; Playwright screenshots at desktop and phone size. | [`e2e/screenshots/`](e2e/screenshots/) |
+| **6. Ship** | Deployed and produced an offline final report for the organizers. | Live site, [final report](docs/reports/final-report.html) |
+
+> I later turned this way of working into a reusable template for building apps with AI: [spec-first-template](https://github.com/VectorNguyen/spec-first-template).
+
+---
+
+## 🧠 How it works
 
 ```mermaid
 flowchart LR
@@ -80,9 +114,12 @@ flowchart LR
   BLOB -.->|"Read-Only CSV Sync"| SHEET
 ```
 
----
+- **The roster stays read-only.** Teams and students come from the class Google Sheet CSV; the app never writes to it.
+- **Cheating is blocked in the database, not only in the UI.** `UNIQUE` on the normalised student ID, a `CHECK` against self-votes, and `BEGIN IMMEDIATE` transactions stop duplicates even under parallel requests.
+- **Admin sessions** use `HttpOnly; SameSite=Lax` cookies; IPs are stored only as salted hashes.
 
-## API Reference
+<details>
+<summary><b>API reference</b></summary>
 
 | Group | Method | Endpoint | Access | Description |
 |---|---|---|---|---|
@@ -102,41 +139,55 @@ flowchart LR
 | **Admin** | `GET` | `/api/admin/audit-logs` | Admin | Filter & inspect all valid votes and blocked cheating attempts |
 | **Admin** | `GET` | `/api/admin/report.html` | Admin | Export standalone offline HTML summary report |
 
+</details>
+
 ---
 
-## Local Development & Docker
+## 🧰 Tech stack
 
-### 1. Local Development (Node.js 24+)
+| Area | Tools |
+|---|---|
+| Front end | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 4, Framer Motion, canvas-confetti |
+| Back end | Express on Node.js 24, `node:sqlite` in WAL mode, Server-Sent Events |
+| Standalone mode | Next.js API routes with Vercel Blob |
+| Delivery | Docker Compose, Render (back end with a persistent disk), Vercel |
+| Quality | Vitest, Testing Library, Playwright |
+
+---
+
+## ✅ Testing
+
+| Kind | What it covers |
+|---|---|
+| **Back end** (Vitest, 19) | Each anti-cheating rule, the CSV parser, name and ID normalisation, admin and public API |
+| **Front end** (Vitest + Testing Library, 6) | Key UI components |
+| **Screenshots** (Playwright) | Every page at desktop `1440×900` and phone `375×812` |
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+---
+
+## 🚀 Getting started
+
+**Prerequisites:** Node.js 24+.
 
 ```bash
 git clone https://github.com/VectorNguyen/ai-showcase-voting.git
 cd ai-showcase-voting
 npm install
 cp .env.example .env
-
-# Run BE (port 4000) and FE (port 3000) together
-npm run dev
-
-# Or run in two separate terminals:
-npm run dev:be   # http://localhost:4000
-npm run dev:fe   # http://localhost:3000
+npm run dev        # back end on :4000, front end on :3000
 ```
 
-- **Voting Portal:** `http://localhost:3000`
-- **Live Leaderboard:** `http://localhost:3000/leaderboard`
-- **Admin Console:** `http://localhost:3000/admin` *(default dev credentials: `admin` / `admin123456`)*
-- **Backend Health:** `http://localhost:4000/api/health`
+- Voting page: `http://localhost:3000` · Leaderboard: `/leaderboard` · Admin: `/admin` (dev login `admin` / `admin123456`)
+- Or run everything in containers: `docker compose up --build`
 
-### 2. Docker Compose
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
----
-
-## Production Deployment
+<details>
+<summary><b>Production deployment</b></summary>
 
 ### Option A — Full-Stack: Render (`BE/` SQLite WAL) + Vercel (`FE/`) *(Recommended for SSE Realtime)*
 
@@ -159,21 +210,10 @@ To deploy as a single Vercel project with no external backend:
 2. Leave `BACKEND_URL` unset — Next.js uses its built-in API route (`FE/src/app/api/[...path]/route.ts`) backed by **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`).
 3. Configure `ADMIN_PASSWORD`, `SESSION_SECRET`, `GOOGLE_SHEET_CSV_URL`, attach a Vercel Blob Store, and deploy.
 
----
+</details>
 
-## Testing & Verification
-
-```bash
-npm run typecheck   # Strict TypeScript across BE/ and FE/
-npm test            # Vitest: BE (19 tests: anti-cheating, CSV, normalizer, API) + FE (6 UI tests)
-npm run build       # Production build for BE/ and FE/
-```
-
-Playwright E2E scripts (`e2e/verify.mjs`, `e2e/verify-reports.mjs`) automatically capture verification screenshots on both **Desktop `1440×900`** and **Mobile `375×812`**, stored in [`e2e/screenshots/`](e2e/screenshots/).
-
----
-
-## Workspace Structure
+<details>
+<summary><b>Project structure</b></summary>
 
 ```text
 ai-showcase-voting/
@@ -193,12 +233,18 @@ ai-showcase-voting/
 └── render.yaml             # Render Blueprint for BE/ persistent disk deployment
 ```
 
+</details>
+
 ---
 
-## Documentation & Reports
+## 🧭 Known limits & next steps
 
-- **Requirements Specification (SRS / PRD):** [docs/product/srs-voting-web.md](docs/product/srs-voting-web.md)
-- **System Architecture:** [docs/architecture/voting-web.md](docs/architecture/voting-web.md)
-- **Design System (Stitch):** [docs/design/DESIGN_SYSTEM.md](docs/design/DESIGN_SYSTEM.md)
-- **Offline Final Summary Report (HTML):** [docs/reports/final-report.html](docs/reports/final-report.html)
-- **GitHub Project Board:** [Project #5](https://github.com/users/VectorNguyen/projects/5)
+- **Built for one event.** The campus geofence (FPT University HCMC, 500 m) and the roster format are specific to this showcase; reusing it needs new settings.
+- **Live updates depend on the mode.** Server-Sent Events work best in the full-stack mode on Render; the all-Vercel mode suits smaller events.
+- **Location can be refused.** Students who deny GPS cannot vote; organizers need a fallback plan at the venue.
+
+---
+
+## 👤 Author
+
+**Vector Nguyen** · [@VectorNguyen](https://github.com/VectorNguyen). Built for the *AI Thực Chiến* product showcase.
